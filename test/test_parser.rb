@@ -796,6 +796,22 @@ class TestParser < Minitest::Test
     refute range.contains?("v2.0.0")
   end
 
+  def test_go_v_prefixed_versions_against_unprefixed_bounds
+    range = @parser.parse_native(">= 1.0.0, < 2.0.0", "go")
+    assert range.contains?("v1.0.0")
+    assert range.contains?("v1.5.0")
+    refute range.contains?("v0.9.0")
+    refute range.contains?("v2.0.0")
+
+    assert Vers.satisfies?("v1.5.0", ">= 1.0.0, < 2.0.0", "go")
+    refute Vers.satisfies?("v0.5.0", ">= 1.0.0", "go")
+    refute Vers.satisfies?("v2.5.0", "< 2.0.0", "go")
+    assert_equal 0, Vers.compare_with_scheme("v1.0.0", "1.0.0", "go")
+    assert_equal(-1, Vers.compare_with_scheme("v1.5.0", "2.0.0", "go"))
+    assert_equal 1, Vers.compare_with_scheme("2.0.0", "v1.5.0", "go")
+    assert_equal 0, Vers.compare_with_scheme("v1.0.0", "01.0.0", "go")
+  end
+
   def test_parse_native_go_standard_operators
     range = @parser.parse_native(">1.0.0", "go")
     refute range.contains?("1.0.0")
