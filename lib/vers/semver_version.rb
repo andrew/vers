@@ -214,8 +214,9 @@ module Vers
     def compare(left, right)
       return SemverVersion.compare(left, right) unless left.start_with?("v") || right.start_with?("v")
 
-      parsed_left = parse(left)
-      parsed_right = parse(right)
+      # Advisory ranges write Go bounds without the prefix; those are read with the SemVer rules.
+      parsed_left = left.start_with?("v") ? parse(left) : SemverVersion.parse(left)
+      parsed_right = right.start_with?("v") ? parse(right) : SemverVersion.parse(right)
       return 1 if parsed_left && !parsed_right
       return -1 if !parsed_left && parsed_right
       return 0 unless parsed_left && parsed_right

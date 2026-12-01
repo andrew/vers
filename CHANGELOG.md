@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - VERS serialization no longer adds an empty constraint to unbounded ranges with exclusions.
 - SemVer comparison handles surrounding whitespace consistently with validation.
 - Debian comparison no longer hangs on a version containing a NUL byte, and Debian validation rejects one.
+- Go comparison compares a `v`-prefixed version with an unprefixed one by their numbers, so `v1.5.0` is inside `>= 1.0.0, < 2.0.0`.
 
 ## [1.1.0] - 2026-02-24
 
