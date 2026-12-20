@@ -1,7 +1,7 @@
 PATH
   remote: .
   specs:
-    vers (1.3.1)
+    vers (2.1.0)
 
 GEM
   remote: https://rubygems.org/
@@ -66,7 +66,7 @@ CHECKSUMS
   rdoc (8.1.0) sha256=befc37880a5cfd36dcb176c748b5fd5ee39dd3536a75e81824e4972ce230f60a
   reline (0.7.0) sha256=5b012d8e55dbf9d450f12bde2cf7d15ff546ae80b3f8f3b30e570d431815583d
   tsort (0.2.0) sha256=9650a793f6859a43b6641671278f79cfead60ac714148aabe4e3f0060480089f
-  vers (1.3.1)
+  vers (2.1.0)
 
 BUNDLED WITH
   4.0.9
