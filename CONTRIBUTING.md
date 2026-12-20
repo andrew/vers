@@ -136,13 +136,21 @@ This library maintains compliance with the VERS specification:
 
 ## Release Process
 
-Releases are handled by maintainers:
+Releases are handled by maintainers and published by GitHub Actions with [RubyGems trusted publishing](https://guides.rubygems.org/trusted-publishing/), so no API key is needed:
 
-1. Update version in `lib/vers/version.rb`
-2. Update `CHANGELOG.md` with changes
-3. Run full test suite
-4. Create release tag
-5. Publish to RubyGems
+1. Update the version in `lib/vers/version.rb`
+2. Move the `Unreleased` entries in `CHANGELOG.md` under the new version
+3. Run `bundle install` so `Gemfile.lock` picks up the new version, then commit and push to `main`
+4. Tag the release and push the tag:
+
+   ```bash
+   git tag v2.0.1
+   git push origin v2.0.1
+   ```
+
+The [Release workflow](.github/workflows/release.yml) then checks that the tag matches `Vers::VERSION`, runs the test suite and publishes the gem. If the tag and version differ, the workflow fails before anything is published.
+
+The trusted publisher is configured once on rubygems.org under the gem's **Trusted publishers** settings, with repository `andrew/vers` and workflow `release.yml`.
 
 ## Getting Help
 
