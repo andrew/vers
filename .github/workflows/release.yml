@@ -1,0 +1,44 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      # The tag already exists on a tag push, so `rake release` never pushes one.
+      contents: read
+      # Lets the job request the OIDC token that RubyGems trusted publishing exchanges for a short-lived API key.
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          submodules: true
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: '4.0'
+          bundler-cache: false
+      - name: Install dependencies
+        run: bundle install
+        env:
+          BUNDLE_FROZEN: "true"
+      - name: Check the tag matches Vers::VERSION
+        run: |
+          expected="v$(ruby -Ilib -e 'require "vers/version"; print Vers::VERSION')"
+          if [ "$GITHUB_REF_NAME" != "$expected" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match lib/vers/version.rb ($expected)"
+            exit 1
+          fi
+      - name: Run the default task
+        run: bundle exec rake
+      # release-gem fetches every ref, and a submodule commit pinned by an old commit can be gone upstream.
+      - name: Keep the tag fetch out of the submodule
+        run: git config --local fetch.recurseSubmodules false
+      - name: Publish to RubyGems
+        uses: rubygems/release-gem@2654a0fe0dc39725c07fe84d7fe863a084f2424e # v1.5.0
