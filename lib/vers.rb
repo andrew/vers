@@ -120,6 +120,10 @@ module Vers
   #   Vers.satisfies?("1.5.0", "^1.2.3", "npm")            # => true
   #
   def self.satisfies?(version, constraint, scheme = nil, include_prerelease: false)
+    if Scheme.canonical(scheme) == "freebsd"
+      return parse_native(constraint, scheme).contains?(version, include_prerelease: include_prerelease)
+    end
+
     sub_ranges = constraint.split('||').map(&:strip).reject(&:empty?)
     sub_ranges.any? do |sub_range|
       range = if scheme

@@ -11,7 +11,7 @@ A Ruby library for parsing VERS ranges and applying package-manager version rule
 ## Features
 
 - Parse and serialize canonical VERS strings.
-- Parse native ranges for npm, Cargo, RubyGems, PyPI, Composer, Pub, Maven, NuGet, Hex, Go, Debian, RPM, Conan, OpenSSL, and nginx.
+- Parse native ranges for npm, Cargo, RubyGems, PyPI, Composer, Pub, Maven, NuGet, Hex, Go, Debian, FreeBSD, RPM, Conan, OpenSSL, and nginx.
 - Compare, validate, normalize, clean, and classify versions with package-manager rules.
 - Combine ranges with union, intersection, complement, and exclusions.
 - Check containment with the range's version scheme.
@@ -76,7 +76,7 @@ Scheme-aware version operations support these groups:
 
 - SemVer family: SemVer, npm, Cargo, Go modules, Hex, and nginx.
 - Language registries: RubyGems, PyPI, Composer, Pub, Maven, NuGet, and opam.
-- Distribution packages: Debian, RPM, APK, Gentoo, and ALPM.
+- Distribution packages: Debian, FreeBSD, RPM, APK, Gentoo, and ALPM.
 - Other formats: Bazel, Conan, OpenSSL, integer-dot, RFC 3339 datetime, and lexicographic versions.
 
 The aliases `rubygems`, `debian`, `golang`, `elixir`, and `alpine` map to their canonical schemes. Unknown schemes keep the generic version behavior. Bazel is an implementation-defined scheme in this library and remains separate from the VERS specification types.

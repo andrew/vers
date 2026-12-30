@@ -142,6 +142,8 @@ module Vers
         parse_go_range(range_string)
       when "deb"
         parse_debian_range(range_string)
+      when "freebsd"
+        parse_freebsd_range(range_string)
       when "rpm"
         parse_rpm_range(range_string)
       else
@@ -375,13 +377,30 @@ module Vers
       version.gsub(/[\%|><=!\/* ]/, VERS_META_ENCODINGS)
     end
 
+    def parse_freebsd_range(range_string)
+      remaining = MAX_CONSTRAINTS
+      clauses = range_string.strip.split("||", -1)
+      raise ArgumentError, "Empty FreeBSD range" if clauses.empty?
+
+      clauses.map do |clause|
+        # A comma followed by digits introduces an epoch.
+        bounds = clause.split(/,(?=\s*[<>=!])/, -1)
+        remaining -= bounds.length + clause.count("|")
+        raise ArgumentError, "Too many constraints (> #{MAX_CONSTRAINTS})" if remaining.negative?
+        raise ArgumentError, "Empty FreeBSD bound" if bounds.empty? || bounds.any? { |s| s.strip.empty? }
+
+        bounds.map { |bound| parse_constraints(bound.strip, "freebsd") }.reduce(:intersect)
+      end.reduce(:union)
+    end
+
     def parse_constraints(constraints_string, scheme, decode_versions: false)
       canonical_scheme = Scheme.canonical(scheme)
       return VersionRange.unbounded(scheme: canonical_scheme) if constraints_string == "*"
 
       # Limit constraint count to bound the O(n^2 log n) exclusion loop
       # below: each != splits an interval and reconstructs the range.
-      constraint_strings = constraints_string.split(/[|,]/, MAX_CONSTRAINTS + 1)
+      separator = canonical_scheme == "freebsd" ? "|" : /[|,]/
+      constraint_strings = constraints_string.split(separator, MAX_CONSTRAINTS + 1)
       if constraint_strings.length > MAX_CONSTRAINTS
         raise ArgumentError, "Too many constraints (> #{MAX_CONSTRAINTS})"
       end
@@ -393,6 +412,10 @@ module Vers
         constraint = Constraint.parse(constraint_string.strip)
         if decode_versions
           constraint = Constraint.new(constraint.operator, decode_vers_version(constraint.version))
+        end
+
+        if canonical_scheme == "freebsd" && !FreeBSDVersion.valid?(constraint.version)
+          raise ArgumentError, "Invalid FreeBSD version: #{constraint.version}"
         end
 
         if constraint.exclusion?

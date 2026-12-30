@@ -21,6 +21,7 @@ module Vers
       "conan" => ConanVersion,
       "deb" => DebianVersion,
       "datetime" => DatetimeVersion,
+      "freebsd" => FreeBSDVersion,
       "gem" => GemVersion,
       "gentoo" => GentooVersion,
       "go" => GoVersion,

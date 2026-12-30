@@ -1,0 +1,266 @@
+{
+  "$schema": "https://packageurl.org/schemas/vers-test.schema-0.2.json",
+  "tests": [
+    {
+      "description": "FreeBSD pkg orders \"1\" before \"2\".",
+      "test_group": "recommended",
+      "test_type": "comparison",
+      "input": {
+        "input_type": "freebsd",
+        "versions": [
+          "2",
+          "1"
+        ]
+      },
+      "expected_output": [
+        "1",
+        "2"
+      ]
+    },
+    {
+      "description": "FreeBSD pkg treats \"1\" and \"2\" as different.",
+      "test_group": "recommended",
+      "test_type": "equality",
+      "input": {
+        "input_type": "freebsd",
+        "versions": [
+          "1",
+          "2"
+        ]
+      },
+      "expected_output": false
+    },
+    {
+      "description": "FreeBSD pkg orders \"2\" before \"1,1\".",
+      "test_group": "recommended",
+      "test_type": "comparison",
+      "input": {
+        "input_type": "freebsd",
+        "versions": [
+          "1,1",
+          "2"
+        ]
+      },
+      "expected_output": [
+        "2",
+        "1,1"
+      ]
+    },
+    {
+      "description": "FreeBSD pkg treats \"2\" and \"1,1\" as different.",
+      "test_group": "recommended",
+      "test_type": "equality",
+      "input": {
+        "input_type": "freebsd",
+        "versions": [
+          "2",
+          "1,1"
+        ]
+      },
+      "expected_output": false
+    },
+    {
+      "description": "FreeBSD pkg orders \"1.pl1\" before \"1.alpha1\".",
+      "test_group": "recommended",
+      "test_type": "comparison",
+      "input": {
+        "input_type": "freebsd",
+        "versions": [
+          "1.alpha1",
+          "1.pl1"
+        ]
+      },
+      "expected_output": [
+        "1.pl1",
+        "1.alpha1"
+      ]
+    },
+    {
+      "description": "FreeBSD pkg treats \"1.pl1\" and \"1.alpha1\" as different.",
+      "test_group": "recommended",
+      "test_type": "equality",
+      "input": {
+        "input_type": "freebsd",
+        "versions": [
+          "1.pl1",
+          "1.alpha1"
+        ]
+      },
+      "expected_output": false
+    },
+    {
+      "description": "FreeBSD pkg orders \"1.alpha1\" before \"1.beta1\".",
+      "test_group": "recommended",
+      "test_type": "comparison",
+      "input": {
+        "input_type": "freebsd",
+        "versions": [
+          "1.beta1",
+          "1.alpha1"
+        ]
+      },
+      "expected_output": [
+        "1.alpha1",
+        "1.beta1"
+      ]
+    },
+    {
+      "description": "FreeBSD pkg treats \"1.alpha1\" and \"1.beta1\" as different.",
+      "test_group": "recommended",
+      "test_type": "equality",
+      "input": {
+        "input_type": "freebsd",
+        "versions": [
+          "1.alpha1",
+          "1.beta1"
+        ]
+      },
+      "expected_output": false
+    },
+    {
+      "description": "FreeBSD pkg orders \"1.beta1\" before \"1.pre1\".",
+      "test_group": "recommended",
+      "test_type": "comparison",
+      "input": {
+        "input_type": "freebsd",
+        "versions": [
+          "1.pre1",
+          "1.beta1"
+        ]
+      },
+      "expected_output": [
+        "1.beta1",
+        "1.pre1"
+      ]
+    },
+    {
+      "description": "FreeBSD pkg treats \"1.beta1\" and \"1.pre1\" as different.",
+      "test_group": "recommended",
+      "test_type": "equality",
+      "input": {
+        "input_type": "freebsd",
+        "versions": [
+          "1.beta1",
+          "1.pre1"
+        ]
+      },
+      "expected_output": false
+    },
+    {
+      "description": "FreeBSD pkg orders \"1.pre1\" before \"1.rc1\".",
+      "test_group": "recommended",
+      "test_type": "comparison",
+      "input": {
+        "input_type": "freebsd",
+        "versions": [
+          "1.rc1",
+          "1.pre1"
+        ]
+      },
+      "expected_output": [
+        "1.pre1",
+        "1.rc1"
+      ]
+    },
+    {
+      "description": "FreeBSD pkg treats \"1.pre1\" and \"1.rc1\" as different.",
+      "test_group": "recommended",
+      "test_type": "equality",
+      "input": {
+        "input_type": "freebsd",
+        "versions": [
+          "1.pre1",
+          "1.rc1"
+        ]
+      },
+      "expected_output": false
+    },
+    {
+      "description": "FreeBSD pkg orders \"1.rc1\" before \"1\".",
+      "test_group": "recommended",
+      "test_type": "comparison",
+      "input": {
+        "input_type": "freebsd",
+        "versions": [
+          "1",
+          "1.rc1"
+        ]
+      },
+      "expected_output": [
+        "1.rc1",
+        "1"
+      ]
+    },
+    {
+      "description": "FreeBSD pkg treats \"1.rc1\" and \"1\" as different.",
+      "test_group": "recommended",
+      "test_type": "equality",
+      "input": {
+        "input_type": "freebsd",
+        "versions": [
+          "1.rc1",
+          "1"
+        ]
+      },
+      "expected_output": false
+    },
+    {
+      "description": "FreeBSD pkg orders \"1.pl1\" before \"1.snap1\".",
+      "test_group": "recommended",
+      "test_type": "comparison",
+      "input": {
+        "input_type": "freebsd",
+        "versions": [
+          "1.snap1",
+          "1.pl1"
+        ]
+      },
+      "expected_output": [
+        "1.pl1",
+        "1.snap1"
+      ]
+    },
+    {
+      "description": "FreeBSD pkg treats \"1.pl1\" and \"1.snap1\" as different.",
+      "test_group": "recommended",
+      "test_type": "equality",
+      "input": {
+        "input_type": "freebsd",
+        "versions": [
+          "1.pl1",
+          "1.snap1"
+        ]
+      },
+      "expected_output": false
+    },
+    {
+      "description": "FreeBSD pkg orders \"1.alpha1\" before \"1.snap1\".",
+      "test_group": "recommended",
+      "test_type": "comparison",
+      "input": {
+        "input_type": "freebsd",
+        "versions": [
+          "1.snap1",
+          "1.alpha1"
+        ]
+      },
+      "expected_output": [
+        "1.alpha1",
+        "1.snap1"
+      ]
+    },
+    {
+      "description": "FreeBSD pkg treats \"1.snap1\" and \"1.alpha1\" as different.",
+      "test_group": "recommended",
+      "test_type": "equality",
+      "input": {
+        "input_type": "freebsd",
+        "versions": [
+          "1.snap1",
+          "1.alpha1"
+        ]
+      },
+      "expected_output": false
+    }
+  ]
+}
