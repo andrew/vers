@@ -29,6 +29,12 @@ class TestFreeBSDVersion < Minitest::Test
 
   def test_native_ranges_and_vers_round_trip
     [
+      ["< 2,1 || >= 1,1", "3,1", true],
+      [">= 1, < 2 || >= 1.5, < 3", "4", false],
+      [">= 1, < 10 || >= 2, < 3", "11", false],
+      ["!= 1 || != 2", "1", true],
+      [">= 1.6, <= 1.6.15 || >= 1.5, <= 1.6.9", "0", false],
+      ["< 1 || > 1, != 2", "2", false],
       ["< 152.0.0,2", "152.0.0,1", true],
       [">= 1.0,1, < 1.0_2,1", "1.0_1,1", true],
       [">= 1.0,1,< 1.0_2,1", "1.0_2,1", false],
@@ -46,7 +52,12 @@ class TestFreeBSDVersion < Minitest::Test
       uri = Vers.to_vers_string(range, "freebsd")
       assert_equal expected, Vers.parse(uri).contains?(version), uri
     end
-    assert Vers.parse_native(">= 2,1, < 1,1", "freebsd").empty?
+  end
+
+  def test_empty_range_cannot_be_serialized_as_an_unbounded_uri
+    empty = Vers.parse_native(">= 2,1, < 1,1", "freebsd")
+    assert empty.empty?
+    assert_raises(ArgumentError) { Vers.to_vers_string(empty, "freebsd") }
   end
 
   def test_validation_and_release_classification

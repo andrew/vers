@@ -167,18 +167,25 @@ module Vers
       end
 
       scheme = canonical_scheme
-      if version_range.unbounded? && (!version_range.raw_constraints || version_range.raw_constraints.empty?)
+      # An empty constraint list parses as unbounded, so it cannot encode an empty set.
+      if scheme == "freebsd" && version_range.empty?
+        raise ArgumentError, "Cannot serialize an empty FreeBSD range"
+      end
+
+      # Sorting unmerged FreeBSD bounds can pair limits from different alternatives.
+      raw_constraints = version_range.raw_constraints unless scheme == "freebsd"
+      if version_range.unbounded? && (!raw_constraints || raw_constraints.empty?)
         return "vers:#{scheme}/*"
       end
-      if version_range.empty? && (!version_range.raw_constraints || version_range.raw_constraints.empty?)
+      if version_range.empty? && (!raw_constraints || raw_constraints.empty?)
         return "vers:#{scheme}/"
       end
 
-      intervals = serialization_intervals(version_range, scheme)
+      intervals = serialization_intervals(version_range, scheme, raw_constraints)
       constraints = []
 
       # Detect != pattern: two intervals (-∞,V) ∪ (V,+∞)
-      if intervals.length == 2
+      if intervals.length == 2 && (scheme != "freebsd" || version_range.exclusions.empty?)
         a, b = intervals
         if a.min.nil? && !a.max_inclusive && b.max.nil? && !b.min_inclusive && a.max == b.min
           version = encode_vers_version(normalize_vers_version(a.max, scheme))
@@ -324,8 +331,7 @@ module Vers
       end
     end
 
-    def serialization_intervals(version_range, scheme)
-      raw_constraints = version_range.raw_constraints
+    def serialization_intervals(version_range, scheme, raw_constraints)
       return version_range.intervals unless raw_constraints
       return raw_constraints unless %w[npm cargo].include?(scheme)
       return raw_constraints if version_range.empty?
