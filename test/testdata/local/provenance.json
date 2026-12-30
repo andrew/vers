@@ -202,6 +202,17 @@
       "generated_files": [
         "tests/opam_version_cmp_test.json"
       ]
+    },
+    {
+      "repository": "https://github.com/freebsd/pkg.git",
+      "commit": "0760dad78c688f358c039a797839dd651f4a11cd",
+      "license": "BSD-2-Clause",
+      "source_files": [
+        "tests/frontend/version.sh"
+      ],
+      "generated_files": [
+        "tests/freebsd_version_cmp_test.json"
+      ]
     }
   ]
 }
