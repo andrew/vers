@@ -200,7 +200,7 @@ class TestParser < Minitest::Test
     assert_gem_requirement_membership("~> 1.2")
   end
 
-  def test_parse_native_gem_comma_list_without_pessimistic_unchanged
+  def test_parse_native_gem_comma_list_without_pessimistic
     range = @parser.parse_native(">= 1.2.5, < 2", "gem")
 
     assert_equal "vers:gem/>=1.2.5|<2", @parser.to_vers_string(range, "gem")
@@ -209,6 +209,24 @@ class TestParser < Minitest::Test
     refute range.contains?("1.2.4")
     refute range.contains?("2.0.0")
     assert_gem_requirement_membership(">= 1.2.5, < 2")
+  end
+
+  def test_parse_native_gem_comma_list_empty_intersection
+    range = @parser.parse_native(">= 3, < 2", "gem")
+
+    assert range.empty?
+    refute range.contains?("1.0")
+    refute range.contains?("3.0")
+  end
+
+  def test_parse_native_gem_pessimistic_four_segment_lower_bound
+    range = @parser.parse_native("~> 1.2.3, ~> 1.2.3.4", "gem")
+
+    assert_equal "vers:gem/>=1.2.3.4|<1.3", @parser.to_vers_string(range, "gem")
+    refute range.contains?("1.2.3")
+    refute range.contains?("1.2.3.1")
+    assert range.contains?("1.2.3.4")
+    refute range.contains?("1.3.0")
   end
 
   def test_parse_native_gem_pessimistic_patch_with_comma_requirement

@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Gem requirements that combine `~>` with other comma-separated constraints, such as `~> 1.2, >= 1.2.5`, are split and intersected instead of treating the rest of the string as one version.
+- Gem comma-separated requirements, such as `~> 1.2, >= 1.2.5` and `>= 3, < 2`, are split and intersected instead of being treated as one version or a union.
 - Serializing an empty gem range now raises `ArgumentError` instead of producing `vers:gem/`, which parses as unbounded.
 
 ## [2.1.0] - 2026-12-20
