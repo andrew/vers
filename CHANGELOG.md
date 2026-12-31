@@ -11,8 +11,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Gem requirements that combine `~>` with other comma-separated constraints, such as `~> 1.2, >= 1.2.5`, are split and intersected instead of treating the rest of the string as one version.
 - Serializing an empty gem range now raises `ArgumentError` instead of producing `vers:gem/`, which parses as unbounded.
-- Gem pessimistic constraints such as `~> 1.2` exclude prereleases of the bumped upper bound, matching `Gem::Requirement`, while still serializing as `vers:gem/>=1.2|<2`.
-- A gem range whose remaining exact versions are all excluded is treated as empty.
 
 ## [2.1.0] - 2026-12-20
 

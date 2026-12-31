@@ -49,12 +49,7 @@ module Vers
     end
 
     def empty?
-      return true if intervals.empty?
-      return false if exclusions.empty?
-
-      intervals.all? do |interval|
-        exact_interval?(interval) && exclusions.any? { |excluded| excluded_version?(interval.min, excluded) }
-      end
+      intervals.empty?
     end
 
     def unbounded?
@@ -72,8 +67,6 @@ module Vers
                      composer_interval_contains?(interval, version)
                    elsif scheme == "pypi"
                      pypi_interval_contains?(interval, version)
-                   elsif scheme == "gem"
-                     gem_interval_contains?(interval, version)
                    else
                      interval.contains?(version)
                    end
@@ -131,22 +124,6 @@ module Vers
       end
 
       true
-    end
-
-    def gem_interval_contains?(interval, version)
-      return false unless interval.contains?(version)
-      return true unless interval.exclude_max_prereleases
-      return true unless interval.max && !interval.max_inclusive
-      return true unless GemVersion.prerelease?(version)
-
-      Version.compare_for_range(gem_release_version(version), interval.max, "gem").negative?
-    end
-
-    def gem_release_version(version)
-      segments = GemVersion.parse(version).take_while(&:numeric)
-      return "0" if segments.empty?
-
-      segments.map(&:value).join(".")
     end
 
     def prerelease_allowed?(interval, version)

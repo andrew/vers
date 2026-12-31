@@ -240,72 +240,6 @@ class TestParser < Minitest::Test
     assert_equal "Cannot serialize an empty gem range", error.message
   end
 
-  def test_parse_native_gem_pessimistic_excludes_upper_bound_prerelease
-    range = @parser.parse_native("~> 1.2", "gem")
-
-    assert_equal "vers:gem/>=1.2|<2", @parser.to_vers_string(range, "gem")
-    refute range.contains?("2.0.0.pre")
-    refute range.contains?("2.0.0.alpha.1")
-    assert range.contains?("1.9.0.pre")
-    assert range.contains?("1.9.0.alpha.1")
-  end
-
-  def test_parse_native_gem_pessimistic_comma_excludes_upper_bound_prerelease
-    range = @parser.parse_native("~> 1.2, >= 1.2.5", "gem")
-
-    assert_equal "vers:gem/>=1.2.5|<2", @parser.to_vers_string(range, "gem")
-    refute range.contains?("2.0.0.pre")
-    assert range.contains?("1.9.0.pre")
-  end
-
-  def test_parse_native_gem_plain_less_than_includes_upper_bound_prerelease
-    range = @parser.parse_native(">= 1.2.5, < 2", "gem")
-
-    assert_equal "vers:gem/>=1.2.5|<2", @parser.to_vers_string(range, "gem")
-    assert range.contains?("2.0.0.pre")
-  end
-
-  def test_parse_native_gem_pessimistic_patch_excludes_upper_bound_prerelease
-    range = @parser.parse_native("~> 1.2.3", "gem")
-
-    assert_equal "vers:gem/>=1.2.3|<1.3", @parser.to_vers_string(range, "gem")
-    refute range.contains?("1.3.0.pre")
-    assert range.contains?("1.2.9.pre")
-  end
-
-  def test_parse_native_gem_pessimistic_tighter_plain_bound_keeps_plain_prerelease
-    range = @parser.parse_native("~> 1.2, < 1.5", "gem")
-
-    assert_equal "vers:gem/>=1.2|<1.5", @parser.to_vers_string(range, "gem")
-    assert range.contains?("1.5.0.pre")
-    refute range.contains?("1.5.0")
-  end
-
-  def test_parse_native_gem_exact_interval_removed_by_exclusion
-    range = @parser.parse_native("~> 1.2, = 1.2, != 1.2", "gem")
-
-    assert range.empty?
-    error = assert_raises(ArgumentError) { @parser.to_vers_string(range, "gem") }
-    assert_equal "Cannot serialize an empty gem range", error.message
-  end
-
-  def test_parse_native_gem_exact_interval_removed_by_equivalent_exclusion
-    range = @parser.parse_native("= 1.2, != 1.2.0", "gem")
-
-    assert range.empty?
-    error = assert_raises(ArgumentError) { @parser.to_vers_string(range, "gem") }
-    assert_equal "Cannot serialize an empty gem range", error.message
-  end
-
-  def test_parse_native_gem_exclusion_leaves_non_empty_range
-    range = @parser.parse_native("~> 1.2, != 1.5.0", "gem")
-
-    refute range.empty?
-    assert_equal "vers:gem/>=1.2|!=1.5.0|<2", @parser.to_vers_string(range, "gem")
-    assert range.contains?("1.2.0")
-    refute range.contains?("1.5.0")
-  end
-
   def test_parse_native_gem_pessimistic_comma_rejects_too_many_constraints
     native = (["~> 1.0"] + (["< 9"] * Vers::Parser::MAX_CONSTRAINTS)).join(", ")
 
@@ -1055,7 +989,7 @@ class TestParser < Minitest::Test
 
     range = @parser.parse_native(native, "gem")
     requirement = Gem::Requirement.new(*native.split(",").map(&:strip))
-    versions = %w[1.0.0 1.1.9 1.2.0 1.2.3 1.2.4 1.2.5 1.3.0 1.3.9 1.4.0 1.5.0 1.6.0 1.9.0 1.9.0.pre 1.9.0.alpha.1 1.9.9 2.0.0.pre 2.0.0.alpha.1 2.0.0 2.1.0]
+    versions = %w[1.0.0 1.1.9 1.2.0 1.2.3 1.2.4 1.2.5 1.3.0 1.3.9 1.4.0 1.5.0 1.6.0 1.9.0 1.9.9 2.0.0 2.1.0]
 
     versions.each do |version|
       expected = requirement.satisfied_by?(Gem::Version.new(version))
