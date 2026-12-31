@@ -4,14 +4,15 @@ require_relative 'version'
 
 module Vers
   class Interval
-    attr_reader :min, :max, :min_inclusive, :max_inclusive, :scheme
+    attr_reader :min, :max, :min_inclusive, :max_inclusive, :scheme, :exclude_max_prereleases
 
-    def initialize(min: nil, max: nil, min_inclusive: true, max_inclusive: true, scheme: nil)
+    def initialize(min: nil, max: nil, min_inclusive: true, max_inclusive: true, scheme: nil, exclude_max_prereleases: false)
       @min = min
       @max = max
       @min_inclusive = min_inclusive
       @max_inclusive = max_inclusive
       @scheme = Scheme.canonical(scheme)
+      @exclude_max_prereleases = exclude_max_prereleases && !max.nil? && !max_inclusive
       @empty = compute_empty
     end
 
@@ -64,6 +65,7 @@ module Vers
       new_min_inclusive = true
       new_max = nil
       new_max_inclusive = true
+      new_exclude_max_prereleases = false
 
       if min && other.min
         comparison = version_compare(min, other.min, merged_scheme)
@@ -90,19 +92,24 @@ module Vers
         if comparison < 0
           new_max = max
           new_max_inclusive = max_inclusive
+          new_exclude_max_prereleases = exclude_max_prereleases
         elsif comparison > 0
           new_max = other.max
           new_max_inclusive = other.max_inclusive
+          new_exclude_max_prereleases = other.exclude_max_prereleases
         else
           new_max = max
           new_max_inclusive = max_inclusive && other.max_inclusive
+          new_exclude_max_prereleases = exclude_max_prereleases || other.exclude_max_prereleases
         end
       elsif max
         new_max = max
         new_max_inclusive = max_inclusive
+        new_exclude_max_prereleases = exclude_max_prereleases
       elsif other.max
         new_max = other.max
         new_max_inclusive = other.max_inclusive
+        new_exclude_max_prereleases = other.exclude_max_prereleases
       end
 
       self.class.new(
@@ -110,7 +117,8 @@ module Vers
         max: new_max,
         min_inclusive: new_min_inclusive,
         max_inclusive: new_max_inclusive,
-        scheme: merged_scheme
+        scheme: merged_scheme,
+        exclude_max_prereleases: new_exclude_max_prereleases
       )
     end
 
@@ -125,6 +133,7 @@ module Vers
       new_min_inclusive = true
       new_max = nil
       new_max_inclusive = true
+      new_exclude_max_prereleases = false
 
       if min && other.min
         comparison = version_compare(min, other.min, merged_scheme)
@@ -148,12 +157,15 @@ module Vers
         if comparison > 0
           new_max = max
           new_max_inclusive = max_inclusive
+          new_exclude_max_prereleases = exclude_max_prereleases
         elsif comparison < 0
           new_max = other.max
           new_max_inclusive = other.max_inclusive
+          new_exclude_max_prereleases = other.exclude_max_prereleases
         else
           new_max = max
           new_max_inclusive = max_inclusive || other.max_inclusive
+          new_exclude_max_prereleases = exclude_max_prereleases && other.exclude_max_prereleases
         end
       elsif max.nil? || other.max.nil?
         new_max = nil
@@ -165,7 +177,8 @@ module Vers
         max: new_max,
         min_inclusive: new_min_inclusive,
         max_inclusive: new_max_inclusive,
-        scheme: merged_scheme
+        scheme: merged_scheme,
+        exclude_max_prereleases: new_exclude_max_prereleases
       )
     end
 
@@ -217,7 +230,8 @@ module Vers
         max: max,
         min_inclusive: min_inclusive,
         max_inclusive: max_inclusive,
-        scheme: canonical
+        scheme: canonical,
+        exclude_max_prereleases: exclude_max_prereleases
       )
     end
 

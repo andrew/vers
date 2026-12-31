@@ -1089,7 +1089,7 @@ module Vers
       elsif range_string.match(/^~>\s*(.+)$/)
         # Pessimistic operator: ~> 1.2.3
         version = Regexp.last_match(1).strip
-        parse_pessimistic_range(version)
+        parse_pessimistic_range(version, exclude_max_prereleases: true)
       else
         # Standard constraints separated by commas
         constraints = range_string.split(',').map(&:strip)
@@ -1099,13 +1099,13 @@ module Vers
 
     def parse_gem_requirement(requirement)
       if requirement.match(/^~>\s*(.+)$/)
-        parse_pessimistic_range(Regexp.last_match(1).strip)
+        parse_pessimistic_range(Regexp.last_match(1).strip, exclude_max_prereleases: true)
       else
         parse_constraints(requirement, 'gem')
       end
     end
 
-    def parse_pessimistic_range(version)
+    def parse_pessimistic_range(version, exclude_max_prereleases: false)
       v = Version.cached_new(version)
       upper_version = if v.patch
                         # ~> 1.2.3 := >= 1.2.3, < 1.3
@@ -1119,7 +1119,13 @@ module Vers
                       end
 
       VersionRange.new([
-        Interval.new(min: version, max: upper_version, min_inclusive: true, max_inclusive: false)
+        Interval.new(
+          min: version,
+          max: upper_version,
+          min_inclusive: true,
+          max_inclusive: false,
+          exclude_max_prereleases: exclude_max_prereleases
+        )
       ])
     end
 
