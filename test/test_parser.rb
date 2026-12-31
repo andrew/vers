@@ -236,7 +236,8 @@ class TestParser < Minitest::Test
     range = @parser.parse_native("~> 1.2, >= 2", "gem")
 
     assert range.empty?
-    assert_equal "vers:gem/", @parser.to_vers_string(range, "gem")
+    error = assert_raises(ArgumentError) { @parser.to_vers_string(range, "gem") }
+    assert_equal "Cannot serialize an empty gem range", error.message
   end
 
   def test_parse_native_gem_pessimistic_comma_rejects_too_many_constraints

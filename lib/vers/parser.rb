@@ -171,6 +171,9 @@ module Vers
       if scheme == "freebsd" && version_range.empty?
         raise ArgumentError, "Cannot serialize an empty FreeBSD range"
       end
+      if scheme == "gem" && version_range.empty?
+        raise ArgumentError, "Cannot serialize an empty gem range"
+      end
 
       # Sorting unmerged FreeBSD bounds can pair limits from different alternatives.
       raw_constraints = version_range.raw_constraints unless scheme == "freebsd"
