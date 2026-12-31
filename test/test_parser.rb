@@ -128,6 +128,134 @@ class TestParser < Minitest::Test
     refute range.contains?("2.0.0")
   end
 
+  def test_parse_native_gem_pessimistic_with_comma_requirement
+    range = @parser.parse_native("~> 1.2, >= 1.2.5", "gem")
+
+    assert_equal "vers:gem/>=1.2.5|<2", @parser.to_vers_string(range, "gem")
+    assert range.contains?("1.2.5")
+    assert range.contains?("1.9.0")
+    refute range.contains?("1.2.4")
+    refute range.contains?("2.0.0")
+    assert_gem_requirement_membership("~> 1.2, >= 1.2.5")
+  end
+
+  def test_parse_native_gem_comma_requirement_reverse_order
+    range = @parser.parse_native(">= 1.2.5, ~> 1.2", "gem")
+
+    assert_equal "vers:gem/>=1.2.5|<2", @parser.to_vers_string(range, "gem")
+    assert range.contains?("1.9.0")
+    refute range.contains?("1.2.0")
+    refute range.contains?("2.0.0")
+    assert_gem_requirement_membership(">= 1.2.5, ~> 1.2")
+  end
+
+  def test_parse_native_gem_multiple_pessimistic_comma_requirements
+    range = @parser.parse_native("~> 1.2, ~> 1.4", "gem")
+
+    assert_equal "vers:gem/>=1.4|<2", @parser.to_vers_string(range, "gem")
+    assert range.contains?("1.4.0")
+    assert range.contains?("1.9.0")
+    refute range.contains?("1.3.9")
+    refute range.contains?("2.0.0")
+    assert_gem_requirement_membership("~> 1.2, ~> 1.4")
+  end
+
+  def test_parse_native_gem_pessimistic_with_exclusion
+    range = @parser.parse_native("~> 1.2, != 1.5.0", "gem")
+
+    assert_equal "vers:gem/>=1.2|!=1.5.0|<2", @parser.to_vers_string(range, "gem")
+    assert range.contains?("1.2.0")
+    assert range.contains?("1.6.0")
+    refute range.contains?("1.5.0")
+    refute range.contains?("2.0.0")
+    assert_gem_requirement_membership("~> 1.2, != 1.5.0")
+  end
+
+  def test_parse_native_gem_comma_requirements_without_spaces
+    range = @parser.parse_native("~>1.2,>=1.2.5", "gem")
+
+    assert_equal "vers:gem/>=1.2.5|<2", @parser.to_vers_string(range, "gem")
+    assert range.contains?("1.9.0")
+    refute range.contains?("1.2.4")
+    assert_gem_requirement_membership("~>1.2,>=1.2.5")
+  end
+
+  def test_parse_native_gem_comma_requirements_with_extra_spaces
+    range = @parser.parse_native("~>  1.2 ,  >=  1.2.5", "gem")
+
+    assert_equal "vers:gem/>=1.2.5|<2", @parser.to_vers_string(range, "gem")
+    assert range.contains?("1.9.0")
+    refute range.contains?("1.2.4")
+    assert_gem_requirement_membership("~>  1.2 ,  >=  1.2.5")
+  end
+
+  def test_parse_native_gem_lone_pessimistic_unchanged
+    range = @parser.parse_native("~> 1.2", "gem")
+
+    assert_equal "vers:gem/>=1.2|<2", @parser.to_vers_string(range, "gem")
+    assert range.contains?("1.2.0")
+    assert range.contains?("1.9.9")
+    refute range.contains?("1.1.9")
+    refute range.contains?("2.0.0")
+    assert_gem_requirement_membership("~> 1.2")
+  end
+
+  def test_parse_native_gem_comma_list_without_pessimistic_unchanged
+    range = @parser.parse_native(">= 1.2.5, < 2", "gem")
+
+    assert_equal "vers:gem/>=1.2.5|<2", @parser.to_vers_string(range, "gem")
+    assert range.contains?("1.2.5")
+    assert range.contains?("1.9.0")
+    refute range.contains?("1.2.4")
+    refute range.contains?("2.0.0")
+    assert_gem_requirement_membership(">= 1.2.5, < 2")
+  end
+
+  def test_parse_native_gem_pessimistic_patch_with_comma_requirement
+    range = @parser.parse_native("~> 1.2.3, >= 1.2.5", "gem")
+
+    assert_equal "vers:gem/>=1.2.5|<1.3", @parser.to_vers_string(range, "gem")
+    assert range.contains?("1.2.5")
+    refute range.contains?("1.2.4")
+    refute range.contains?("1.3.0")
+  end
+
+  def test_parse_native_gem_pessimistic_with_equality_and_less_than
+    [
+      ["= 1.2.5, ~> 1.2", "vers:gem/1.2.5"],
+      ["~> 1.2, = 1.2.5", "vers:gem/1.2.5"],
+      ["< 1.5, ~> 1.2", "vers:gem/>=1.2|<1.5"],
+      ["~> 1.2, < 1.5", "vers:gem/>=1.2|<1.5"]
+    ].each do |native, vers|
+      range = @parser.parse_native(native, "gem")
+      assert_equal vers, @parser.to_vers_string(range, "gem"), native
+    end
+  end
+
+  def test_parse_native_gem_pessimistic_empty_intersection
+    range = @parser.parse_native("~> 1.2, >= 2", "gem")
+
+    assert range.empty?
+    assert_equal "vers:gem/", @parser.to_vers_string(range, "gem")
+  end
+
+  def test_parse_native_gem_pessimistic_comma_rejects_too_many_constraints
+    native = (["~> 1.0"] + (["< 9"] * Vers::Parser::MAX_CONSTRAINTS)).join(", ")
+
+    error = assert_raises(ArgumentError) { @parser.parse_native(native, "gem") }
+    assert_equal "Too many constraints (> 64)", error.message
+  end
+
+  def test_parse_native_gem_pessimistic_comma_rejects_empty_parts
+    ["~> 1.2,, >= 1.2.5", "~> 1.2,", "~> 1.2, ", ", ~> 1.2"].each do |native|
+      assert_raises(ArgumentError, native) { @parser.parse_native(native, "gem") }
+    end
+  end
+
+  def test_parse_native_gem_pessimistic_comma_rejects_pipe
+    assert_raises(ArgumentError) { @parser.parse_native("~> 1.2, < 1.5|>= 1.8", "gem") }
+  end
+
   def test_parse_native_pypi_comma_separated
     range = @parser.parse_native(">=1.0,<2.0", "pypi")
     assert range.contains?("1.5.0")
@@ -853,5 +981,19 @@ class TestParser < Minitest::Test
     assert reparsed.contains?("v1.0.0")
     assert reparsed.contains?("v1.5.0")
     refute reparsed.contains?("v2.0.0")
+  end
+
+  def assert_gem_requirement_membership(native)
+    require "rubygems"
+
+    range = @parser.parse_native(native, "gem")
+    requirement = Gem::Requirement.new(*native.split(",").map(&:strip))
+    versions = %w[1.0.0 1.1.9 1.2.0 1.2.3 1.2.4 1.2.5 1.3.0 1.3.9 1.4.0 1.5.0 1.6.0 1.9.0 1.9.9 2.0.0 2.1.0]
+
+    versions.each do |version|
+      expected = requirement.satisfied_by?(Gem::Version.new(version))
+      assert_equal expected, range.contains?(version),
+        "#{native.inspect} membership for #{version} should match Gem::Requirement"
+    end
   end
 end

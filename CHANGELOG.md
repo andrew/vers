@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Gem requirements that combine `~>` with other comma-separated constraints, such as `~> 1.2, >= 1.2.5`, are split and intersected instead of treating the rest of the string as one version.
+
 ## [2.1.0] - 2026-12-20
 
 ### Added

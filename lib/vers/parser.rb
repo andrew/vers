@@ -1070,7 +1070,20 @@ module Vers
 
     # Gem range parsing (~>, >=, etc.)
     def parse_gem_range(range_string)
-      if range_string.match(/^~>\s*(.+)$/)
+      parts = range_string.split(',', MAX_CONSTRAINTS + 1).map(&:strip)
+      if parts.length > 1 && range_string.include?('~>') && (parts.any?(&:empty?) || parts.any? { |part| part.match?(/^~>\s*(.+)$/) })
+        # Comma-separated requirements are an intersection, including when a
+        # pessimistic operator is not the first constraint.
+        raise ArgumentError, "Too many constraints (> #{MAX_CONSTRAINTS})" if parts.length > MAX_CONSTRAINTS
+        raise ArgumentError, "Empty gem constraint" if parts.any?(&:empty?)
+        parts.each do |part|
+          raise ArgumentError, "Invalid gem constraint: #{part}" if part.include?('|')
+        end
+
+        ranges = parts.map { |part| parse_gem_requirement(part) }
+        combined = ranges.reduce { |left, right| left.intersect(right) }
+        VersionRange.new(combined.intervals, scheme: combined.scheme, exclusions: combined.exclusions)
+      elsif range_string.match(/^~>\s*(.+)$/)
         # Pessimistic operator: ~> 1.2.3
         version = Regexp.last_match(1).strip
         parse_pessimistic_range(version)
@@ -1078,6 +1091,14 @@ module Vers
         # Standard constraints separated by commas
         constraints = range_string.split(',').map(&:strip)
         parse_constraints(constraints.join('|'), 'gem')
+      end
+    end
+
+    def parse_gem_requirement(requirement)
+      if requirement.match(/^~>\s*(.+)$/)
+        parse_pessimistic_range(Regexp.last_match(1).strip)
+      else
+        parse_constraints(requirement, 'gem')
       end
     end
 
