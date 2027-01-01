@@ -1088,11 +1088,18 @@ module Vers
 
         ranges = parts.map { |part| parse_gem_requirement(part).with_scheme('gem') }
         combined = ranges.reduce { |left, right| left.intersect(right) }
-        VersionRange.new(combined.intervals, scheme: combined.scheme, exclusions: combined.exclusions)
+        result = VersionRange.new(combined.intervals, scheme: combined.scheme, exclusions: combined.exclusions)
+        unless result.empty?
+          serialized = to_vers_string(result, 'gem')
+          if serialized.length > MAX_INPUT_LENGTH
+            raise ArgumentError, "Serialized gem range too long (#{serialized.length} > #{MAX_INPUT_LENGTH})"
+          end
+        end
+        result
       elsif range_string.match(/^~>\s*(.+)$/)
         # Pessimistic operator: ~> 1.2.3
         version = Regexp.last_match(1).strip
-        parse_pessimistic_range(version)
+        parse_pessimistic_range(version, scheme: 'gem')
       else
         parse_constraints(range_string, 'gem')
       end
@@ -1100,28 +1107,44 @@ module Vers
 
     def parse_gem_requirement(requirement)
       if requirement.match(/^~>\s*(.+)$/)
-        parse_pessimistic_range(Regexp.last_match(1).strip)
+        parse_pessimistic_range(Regexp.last_match(1).strip, scheme: 'gem')
       else
         parse_constraints(requirement, 'gem')
       end
     end
 
-    def parse_pessimistic_range(version)
-      v = Version.cached_new(version)
-      upper_version = if v.patch
-                        # ~> 1.2.3 := >= 1.2.3, < 1.3
-                        "#{v.major}.#{v.minor + 1}"
-                      elsif v.minor
-                        # ~> 1.2 := >= 1.2.0, < 2
-                        "#{v.major + 1}"
+    def parse_pessimistic_range(version, scheme: nil)
+      upper_version = if scheme == 'gem'
+                        gem_pessimistic_upper_bound(version)
                       else
-                        # ~> 1 := >= 1.0.0, < 2
-                        "#{v.major + 1}"
+                        v = Version.cached_new(version)
+                        if v.patch
+                          # ~> 1.2.3 := >= 1.2.3, < 1.3
+                          "#{v.major}.#{v.minor + 1}"
+                        elsif v.minor
+                          # ~> 1.2 := >= 1.2.0, < 2
+                          "#{v.major + 1}"
+                        else
+                          # ~> 1 := >= 1.0.0, < 2
+                          "#{v.major + 1}"
+                        end
                       end
 
       VersionRange.new([
         Interval.new(min: version, max: upper_version, min_inclusive: true, max_inclusive: false)
       ])
+    end
+
+    def gem_pessimistic_upper_bound(version)
+      numeric = version.to_s.strip[/\A\d+(?:\.\d+)*/]
+      segments = numeric.to_s.split('.')
+      if segments.length <= 1
+        (segments.fetch(0, '0').to_i + 1).to_s
+      else
+        upper = segments[0...-1]
+        upper[-1] = (upper[-1].to_i + 1).to_s
+        upper.join('.')
+      end
     end
 
     # Python/PyPI range parsing
