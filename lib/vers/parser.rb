@@ -1077,6 +1077,10 @@ module Vers
       if parts.length > 1
         # Comma-separated requirements are an intersection.
         raise ArgumentError, "Too many constraints (> #{MAX_CONSTRAINTS})" if parts.length > MAX_CONSTRAINTS
+        # ~> serializes as two bounds, so the serialized constraint count can
+        # exceed the native part count.
+        serialized_count = parts.sum { |part| part.match?(/^~>\s*(.+)$/) ? 2 : 1 }
+        raise ArgumentError, "Too many constraints (> #{MAX_CONSTRAINTS})" if serialized_count > MAX_CONSTRAINTS
         raise ArgumentError, "Empty gem constraint" if parts.any?(&:empty?)
         parts.each do |part|
           raise ArgumentError, "Invalid gem constraint: #{part}" if part.include?('|')

@@ -265,6 +265,19 @@ class TestParser < Minitest::Test
     assert_equal "Too many constraints (> 64)", error.message
   end
 
+  def test_parse_native_gem_pessimistic_expansion_respects_constraint_limit
+    allowed = (["~> 1.2"] + (1..62).map { |i| "!= 1.5.#{i}" }).join(", ")
+    range = @parser.parse_native(allowed, "gem")
+    vers = @parser.to_vers_string(range, "gem")
+
+    assert_equal 64, vers.delete_prefix("vers:gem/").split("|").length
+    assert @parser.parse(vers).contains?("1.6.0")
+
+    rejected = (["~> 1.2"] + (1..63).map { |i| "!= 1.5.#{i}" }).join(", ")
+    error = assert_raises(ArgumentError) { @parser.parse_native(rejected, "gem") }
+    assert_equal "Too many constraints (> 64)", error.message
+  end
+
   def test_parse_native_gem_pessimistic_comma_rejects_empty_parts
     ["~> 1.2,, >= 1.2.5", "~> 1.2,", "~> 1.2, ", ", ~> 1.2"].each do |native|
       assert_raises(ArgumentError, native) { @parser.parse_native(native, "gem") }

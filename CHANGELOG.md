@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Gem comma-separated requirements, such as `~> 1.2, >= 1.2.5` and `>= 3, < 2`, are split and intersected instead of being treated as one version or a union.
 - Serializing an empty gem range now raises `ArgumentError` instead of producing `vers:gem/`, which parses as unbounded.
+- A gem comma list whose `~>` expansion would serialize to more than 64 constraints is rejected, so the vers URI can be parsed again.
 
 ## [2.1.0] - 2026-12-20
 
