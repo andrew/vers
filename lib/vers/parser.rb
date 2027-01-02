@@ -171,6 +171,9 @@ module Vers
       if scheme == "freebsd" && version_range.empty?
         raise ArgumentError, "Cannot serialize an empty FreeBSD range"
       end
+      if scheme == "gem" && version_range.empty?
+        raise ArgumentError, "Cannot serialize an empty gem range"
+      end
 
       # Sorting unmerged FreeBSD bounds can pair limits from different alternatives.
       raw_constraints = version_range.raw_constraints unless scheme == "freebsd"
@@ -1070,33 +1073,63 @@ module Vers
 
     # Gem range parsing (~>, >=, etc.)
     def parse_gem_range(range_string)
-      if range_string.match(/^~>\s*(.+)$/)
-        # Pessimistic operator: ~> 1.2.3
-        version = Regexp.last_match(1).strip
-        parse_pessimistic_range(version)
+      parts = range_string.split(',', MAX_CONSTRAINTS + 1).map(&:strip)
+      if parts.length > 1
+        # Comma-separated requirements are an intersection.
+        raise ArgumentError, "Too many constraints (> #{MAX_CONSTRAINTS})" if parts.length > MAX_CONSTRAINTS
+        raise ArgumentError, "Empty gem constraint" if parts.any?(&:empty?)
+        parts.each do |part|
+          raise ArgumentError, "Invalid gem constraint: #{part}" if part.include?('|')
+        end
+
+        ranges = parts.map { |part| parse_gem_requirement(part).with_scheme('gem') }
+        combined = ranges.reduce { |left, right| left.intersect(right) }
+        VersionRange.new(combined.intervals, scheme: combined.scheme, exclusions: combined.exclusions)
       else
-        # Standard constraints separated by commas
-        constraints = range_string.split(',').map(&:strip)
-        parse_constraints(constraints.join('|'), 'gem')
+        parse_gem_requirement(range_string)
       end
     end
 
-    def parse_pessimistic_range(version)
-      v = Version.cached_new(version)
-      upper_version = if v.patch
-                        # ~> 1.2.3 := >= 1.2.3, < 1.3
-                        "#{v.major}.#{v.minor + 1}"
-                      elsif v.minor
-                        # ~> 1.2 := >= 1.2.0, < 2
-                        "#{v.major + 1}"
+    def parse_gem_requirement(requirement)
+      if requirement.match(/^~>\s*(.+)$/)
+        parse_pessimistic_range(Regexp.last_match(1).strip, scheme: 'gem')
+      else
+        parse_constraints(requirement, 'gem')
+      end
+    end
+
+    def parse_pessimistic_range(version, scheme: nil)
+      upper_version = if scheme == 'gem'
+                        gem_pessimistic_upper_bound(version)
                       else
-                        # ~> 1 := >= 1.0.0, < 2
-                        "#{v.major + 1}"
+                        v = Version.cached_new(version)
+                        if v.patch
+                          # ~> 1.2.3 := >= 1.2.3, < 1.3
+                          "#{v.major}.#{v.minor + 1}"
+                        elsif v.minor
+                          # ~> 1.2 := >= 1.2.0, < 2
+                          "#{v.major + 1}"
+                        else
+                          # ~> 1 := >= 1.0.0, < 2
+                          "#{v.major + 1}"
+                        end
                       end
 
       VersionRange.new([
         Interval.new(min: version, max: upper_version, min_inclusive: true, max_inclusive: false)
       ])
+    end
+
+    def gem_pessimistic_upper_bound(version)
+      numeric = version.to_s.strip[/\A\d+(?:\.\d+)*/]
+      segments = numeric.to_s.split('.')
+      if segments.length <= 1
+        (segments.fetch(0, '0').to_i + 1).to_s
+      else
+        upper = segments[0...-1]
+        upper[-1] = (upper[-1].to_i + 1).to_s
+        upper.join('.')
+      end
     end
 
     # Python/PyPI range parsing
