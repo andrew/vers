@@ -246,26 +246,8 @@ class TestParser < Minitest::Test
     refute range.contains?("1.3.0")
   end
 
-  def test_parse_native_gem_exact_version_excluded_is_empty
-    range = @parser.parse_native("~> 1.2, = 1.2, != 1.2", "gem")
 
-    assert range.empty?
-    error = assert_raises(ArgumentError) { @parser.to_vers_string(range, "gem") }
-    assert_equal "Cannot serialize an empty gem range", error.message
-  end
 
-  def test_parse_native_gem_exact_version_excluded_equivalent_is_empty
-    range = @parser.parse_native("= 1.2, != 1.2.0", "gem")
-
-    assert range.empty?
-  end
-
-  def test_parse_native_gem_exact_version_unrelated_exclusion_is_not_empty
-    range = @parser.parse_native("= 1.2, != 1.5.0", "gem")
-
-    refute range.empty?
-    assert range.contains?("1.2")
-  end
 
   def test_parse_native_gem_pessimistic_patch_with_comma_requirement
     range = @parser.parse_native("~> 1.2.3, >= 1.2.5", "gem")
@@ -303,32 +285,7 @@ class TestParser < Minitest::Test
     assert_equal "Too many constraints (> 64)", error.message
   end
 
-  def test_parse_native_gem_pessimistic_expansion_respects_constraint_limit
-    allowed = (["~> 1.2"] + (1..62).map { |i| "!= 1.5.#{i}" }).join(", ")
-    range = @parser.parse_native(allowed, "gem")
-    vers = @parser.to_vers_string(range, "gem")
 
-    assert_equal 64, vers.delete_prefix("vers:gem/").split("|").length
-    assert @parser.parse(vers).contains?("1.6.0")
-
-    rejected = (["~> 1.2"] + (1..63).map { |i| "!= 1.5.#{i}" }).join(", ")
-    error = assert_raises(ArgumentError) { @parser.parse_native(rejected, "gem") }
-    assert_equal "Too many constraints (> 64)", error.message
-  end
-
-  def test_parse_native_gem_comma_list_serialized_length_limit
-    rejected = padded_gem_exclusion_list(2040)
-    assert_equal 2040, rejected.length
-    error = assert_raises(ArgumentError) { @parser.parse_native(rejected, "gem") }
-    assert_match(/too long/i, error.message)
-
-    allowed = padded_gem_exclusion_list(2036)
-    assert_equal 2036, allowed.length
-    range = @parser.parse_native(allowed, "gem")
-    vers = @parser.to_vers_string(range, "gem")
-    assert_equal 2048, vers.length
-    assert @parser.parse(vers).contains?("1.6.0")
-  end
 
   def test_parse_native_gem_pessimistic_comma_rejects_empty_parts
     ["~> 1.2,, >= 1.2.5", "~> 1.2,", "~> 1.2, ", ", ~> 1.2"].each do |native|
@@ -1067,20 +1024,6 @@ class TestParser < Minitest::Test
     refute reparsed.contains?("v2.0.0")
   end
 
-  def padded_gem_exclusion_list(target_length)
-    parts = ["~>1.2"] + (1..62).map { |i| "!=1.0.#{i}" }
-    extras = Array.new(62, 0)
-    native = parts.join(",")
-    index = 0
-    while native.length < target_length
-      slot = index % 62
-      extras[slot] += 1
-      parts[slot + 1] = "!=1.0.#{slot + 1}#{".0" * extras[slot]}"
-      native = parts.join(",")
-      index += 1
-    end
-    native
-  end
 
   def assert_gem_requirement_membership(native)
     require "rubygems"

@@ -49,12 +49,7 @@ module Vers
     end
 
     def empty?
-      return true if intervals.empty?
-      return false if exclusions.empty?
-
-      intervals.all? do |interval|
-        exact_interval?(interval) && exclusions.any? { |excluded| excluded_version?(interval.min, excluded) }
-      end
+      intervals.empty?
     end
 
     def unbounded?

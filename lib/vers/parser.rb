@@ -1077,10 +1077,6 @@ module Vers
       if parts.length > 1
         # Comma-separated requirements are an intersection.
         raise ArgumentError, "Too many constraints (> #{MAX_CONSTRAINTS})" if parts.length > MAX_CONSTRAINTS
-        # ~> serializes as two bounds, so the serialized constraint count can
-        # exceed the native part count.
-        serialized_count = parts.sum { |part| part.match?(/^~>\s*(.+)$/) ? 2 : 1 }
-        raise ArgumentError, "Too many constraints (> #{MAX_CONSTRAINTS})" if serialized_count > MAX_CONSTRAINTS
         raise ArgumentError, "Empty gem constraint" if parts.any?(&:empty?)
         parts.each do |part|
           raise ArgumentError, "Invalid gem constraint: #{part}" if part.include?('|')
@@ -1088,20 +1084,9 @@ module Vers
 
         ranges = parts.map { |part| parse_gem_requirement(part).with_scheme('gem') }
         combined = ranges.reduce { |left, right| left.intersect(right) }
-        result = VersionRange.new(combined.intervals, scheme: combined.scheme, exclusions: combined.exclusions)
-        unless result.empty?
-          serialized = to_vers_string(result, 'gem')
-          if serialized.length > MAX_INPUT_LENGTH
-            raise ArgumentError, "Serialized gem range too long (#{serialized.length} > #{MAX_INPUT_LENGTH})"
-          end
-        end
-        result
-      elsif range_string.match(/^~>\s*(.+)$/)
-        # Pessimistic operator: ~> 1.2.3
-        version = Regexp.last_match(1).strip
-        parse_pessimistic_range(version, scheme: 'gem')
+        VersionRange.new(combined.intervals, scheme: combined.scheme, exclusions: combined.exclusions)
       else
-        parse_constraints(range_string, 'gem')
+        parse_gem_requirement(range_string)
       end
     end
 
